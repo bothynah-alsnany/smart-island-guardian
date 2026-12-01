@@ -32,6 +32,20 @@
   .tip{margin:0 0 12px;font-size:14px;color:var(--muted)}
   footer{border-top:1px solid var(--line);padding:22px 0 34px;font-size:13px;color:var(--muted)}
   footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+  .cta{font:inherit;font-size:14px;font-weight:800;padding:9px 16px;border:0;border-radius:10px;background:#e0a93b;color:#2a1e00;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.15);transition:transform .15s}
+  .cta:hover{transform:translateY(-2px)}
+  .right{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .tour{position:fixed;left:50%;bottom:20px;z-index:50;width:min(560px,calc(100% - 24px));transform:translate(-50%,24px);opacity:0;pointer-events:none;
+    padding:16px 18px 14px;border-radius:14px;background:#123f4a;color:#fff;box-shadow:0 18px 40px rgba(10,40,50,.35);transition:opacity .3s,transform .3s}
+  .tour.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .tour-step{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3d48a}
+  .tour h3{margin:4px 0 4px;font-size:17px;font-weight:800}
+  .tour p{margin:0;font-size:14px;color:#dcefee}
+  .tour-bar{height:4px;margin-top:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+  .tour-bar i{display:block;height:100%;width:0;background:#f3d48a;transition:width .5s}
+  .tour-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+  .tour-btns button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;cursor:pointer}
+  .tour-btns [data-end]{background:#f3d48a;border-color:#f3d48a;color:#2a1e00}
   @media (max-width:700px){nav{width:100%;overflow-x:auto}nav button{flex:1;white-space:nowrap;padding:8px 10px}}
 </style>
 
@@ -43,16 +57,19 @@
 <header>
   <div class="wrap bar">
     <div class="brand"><b>Smart Island Guardian</b><span class="chip">Online demo</span></div>
+    <div class="right">
+    <button class="cta" data-tour>Watch the AI agent work</button>
     <nav role="tablist" aria-label="Pages">
       <button role="tab" data-tab="home" aria-selected="true">Home</button>
       <button role="tab" data-tab="data" aria-selected="false">Data Analysis</button>
       <button role="tab" data-tab="agent" aria-selected="false">AI Agent Control</button>
     </nav>
+    </div>
   </div>
 </header>
 
 <div class="wrap">
-  <p class="note"><b>Demo mode:</b> these are the same widgets that run on the Cumulocity IoT platform, connected here to simulated island sensors that run in your browser. Try asking the Guardian a question, or open <b>AI Agent Control</b> and click <b>Let the agent do it</b> to send a command to a device.</p>
+  <p class="note"><b>Demo mode:</b> these are the same widgets that run on the Cumulocity IoT platform, connected here to simulated island sensors that run in your browser. Click <b>Watch the AI agent work</b> for a one-minute tour, or explore on your own: ask the Guardian a question, or open <b>AI Agent Control</b> and click <b>Let the agent do it</b>.</p>
 </div>
 
 <main class="wrap">
@@ -75,6 +92,7 @@
   import SmartGuardianHowItWorks from './widgets/how-it-works.js';
   import SmartGuardianDataAnalysis from './widgets/data-analysis.js';
   import SmartGuardianAiPredictions from './widgets/ai-agent-control.js';
+  import { startTour } from './js/tour.js';
 
   customElements.define('sg-home-banner', SmartGuardianBanner);
   customElements.define('sg-how-it-works', SmartGuardianHowItWorks);
@@ -102,6 +120,12 @@
   document.addEventListener('sg-nav', e => show(e.detail));
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1) || 'home');
+
+  // The tour starts by itself on a visitor's first look, and from the button any time.
+  document.querySelector('[data-tour]').addEventListener('click', () => startTour(show));
+  const params = new URLSearchParams(location.search);
+  let seen = false; try { seen = sessionStorage.getItem('sg-tour-seen') === '1'; sessionStorage.setItem('sg-tour-seen', '1'); } catch (e) {}
+  if (params.get('tour') === '1' || (!seen && params.get('tour') !== '0' && !location.hash.slice(1).match(/data|agent/))) setTimeout(() => startTour(show), 1500);
 </script>
 </body>
 </html>
