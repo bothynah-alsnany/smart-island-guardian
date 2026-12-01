@@ -94,6 +94,52 @@ All logic runs inside the dashboard (JavaScript) against the Cumulocity REST API
 
 Devices in the bootcamp were Cumulocity **device simulators**. See [`docs/SETUP.md`](docs/SETUP.md) for the simulator settings.
 
+### From simulators to real devices · من المحاكاة إلى أجهزة حقيقية
+
+Each simulator stands for a real device that can be installed on site. The dashboard and the agent do not change; only the device behind each ID changes.
+
+| Simulator | Real device | Connection | Command it receives |
+|---|---|---|---|
+| Water level sensor | Ultrasonic level sensor + float switch + pump relay | LoRaWAN | `START_REFILL_PUMP` |
+| Soil moisture sensor | Capacitive soil probe (solar) + irrigation valve controller | LoRaWAN | `START_IRRIGATION 20` |
+| Smart mosquito sensor | Smart mosquito trap (UV attractant, fan, optical counter) + misting system controller | ESP32 over Wi-Fi or LoRaWAN | `ACTIVATE_MISTING NE` |
+| Animal control trap | Smart rodent trap (motion, weight and entrance sensors) | ESP32 over Wi-Fi or LoRaWAN | `TRAP_SERVICE_MODE ON` |
+| Permit reader | RFID / QR access reader | Ethernet or Wi-Fi (MQTT) | none |
+| Perimeter camera | IP camera with a virtual line per restricted zone | Ethernet (PoE) | none |
+| Door sensor | Magnetic door contact | LoRaWAN gateway | none |
+| Tamper sensor | Cover switch + accelerometer | LoRaWAN gateway | none |
+
+### How each device works · كيف يشتغل كل جهاز
+
+**Security & access**
+- **Access reader:** reads an RFID / NFC card or QR code and checks the permit (valid, right zone, right time). Every scan is an event; a denied scan is also an alarm.
+- **Perimeter camera:** a virtual line around each restricted zone. Motion is analysed on the camera, and only a line crossing is sent as an intrusion alarm, not the video.
+- **Door sensor:** a magnetic contact. If the door opens with no valid permit just before, it is a **forced open** critical alarm.
+- **Tamper sensor:** protects the other devices with a cover switch (box opened) and an accelerometer (hit, moved or tilted). It stays silent while all is normal and sends a tamper alarm only when someone tampers with the device.
+
+![Security and access devices](docs/screenshots/security-devices.png)
+
+**Pest control**
+
+Both traps are designed to blend into a resort, so guests do not notice them.
+- **Mosquito trap:** UV light or an attractant draws mosquitoes in, a fan pulls them inside where they stay captured, and an optical / IR sensor counts them.
+- **Rodent trap:** the door closes only when there is **movement** (PIR) **and weight** (load cell) **and the entrance is clear** (IR). If something blocks the entrance, the door stays open.
+- Both use a low-power **ESP32** edge controller that sends the data over **MQTT / HTTPS**.
+
+![Smart pest traps](docs/screenshots/pest-traps.png)
+
+**Water & soil**
+- **Water level:** an ultrasonic sensor measures the distance to the water and turns it into a percentage. On `START_REFILL_PUMP` a relay runs the pump; a float switch stops it if the tank is full, and a time limit stops it if the level does not rise within 30 minutes (leak or empty source), so the pump never runs dry.
+- **Soil moisture:** a capacitive probe (does not rust) on solar power. On `START_IRRIGATION 20` the valve opens for 20 minutes, after a person approves.
+
+![Water and soil devices](docs/screenshots/environment-devices.png)
+
+**How they connect**
+
+- **Outdoor sensors** run on battery or solar power and use **LoRaWAN**: long range, low power, one gateway can cover a large part of the island.
+- **Old equipment** (existing pumps, valves, panels) does not need replacing: a **gateway** reads it over **Modbus** and sends the data to Cumulocity.
+- **Security:** every device connects **outbound** to Cumulocity over **MQTT with TLS (port 8883)** using its own certificate, so no device is exposed to the internet.
+
 ## Online demo
 
 The bootcamp platform is closed, so the [online demo](https://noorsl.github.io/smart-island-guardian/demo/) runs the same widgets against a small simulated Cumulocity API inside the browser (`docs/demo/js/mock-c8y.js`). Sensor data in the demo is simulated; the widget code is the real code.
@@ -114,7 +160,7 @@ The bootcamp platform is closed, so the [online demo](https://noorsl.github.io/s
 
 ## Business model · نموذج العمل
 
-**Who it is for:** island and coastal resorts, large tourism destinations, golf courses and parks, municipalities and large campuses: any site that runs security, pest control and water from separate teams.
+**Who it is for:** facilities management (FM) teams at island and coastal resorts, large tourism destinations, golf courses and parks, municipalities and large campuses: any site that runs access control, pest control and landscape and irrigation as separate services.
 
 **Value for the customer**
 

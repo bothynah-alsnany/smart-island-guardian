@@ -2,7 +2,7 @@
 // Advanced developer mode -> Web Component tab -> delete everything -> paste this
 import { fetch as c8yFetch } from 'fetch';
 
-// Optional: paste the Red Sea Global logo link between the quotes. Leave empty to show the wave icon instead.
+// Optional: paste a logo link between the quotes. Leave empty to show the wave icon instead.
 const LOGO_URL = '';
 
 // Dashboards in the Smart Guardian group open with the numbers below (the last number in each page link).
@@ -68,7 +68,7 @@ const TEMPLATE = `
    <div class="sgb-grid">
    <div class="sgb-main">
     <div class="sgb-brand">
-      <img class="sgb-logo" data-logo alt="Red Sea Global" hidden>
+      <img class="sgb-logo" data-logo alt="Logo" hidden>
       <span class="sgb-mark" data-mark><svg viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 1.3 0 1.9-.5 2.5-1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 1.3 0 1.9-.5 2.5-1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 1.3 0 1.9-.5 2.5-1"/></svg></span>
       <span class="sgb-kicker">SMART ISLAND GUARDIAN</span>
       <span class="sgb-live"><i></i>LIVE</span>
@@ -106,7 +106,7 @@ const TEMPLATE = `
    </aside>
    </div>
 
-    <div class="sgb-foot"><span>Red Sea Global — Smart Island Guardian · Powered by Agentic AI: live insights, predictions and weekly recommendations</span><span dir="rtl" lang="ar">البحر الأحمر الدولية — الحارس الذكي للجزيرة</span></div>
+    <div class="sgb-foot"><span>Smart Island Guardian · Powered by Agentic AI: live insights, predictions and weekly recommendations</span><span dir="rtl" lang="ar">الحارس الذكي للجزيرة</span></div>
   </div>
   <div class="sgb-toast" data-toast></div>
 </div>
