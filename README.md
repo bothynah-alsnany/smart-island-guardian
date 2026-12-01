@@ -1,101 +1,87 @@
-# Smart Island Guardian · الحارس الذكي للجزيرة
+# Smart Island Guardian
 
-**IoT + Agentic AI dashboard on Cumulocity that protects an island’s nature, water and guests.**
-Built for the *Cumulocity × Red Sea Global Agentic AI Bootcamp*.
+**An IoT platform with an AI agent that predicts problems on a tourist island and acts on the devices before they happen.**
 
-> نحمي طبيعة الجزيرة اليوم… لغدٍ أكثر استدامة
-> Protecting the island’s nature today, for a more sustainable tomorrow.
+Built end to end on **Cumulocity IoT** during the Agentic AI & IoT Bootcamp by Cumulocity, Red Sea Global and NITA.
 
-![Home banner](docs/screenshots/home-banner.png)
+**[Open the live demo](https://noorsl.github.io/smart-island-guardian/demo/)** (a one-minute guided tour starts by itself)
+
+![The AI agent at work: forecasts, anomaly detection, an automatic refill and an approved device command](docs/demo/agent-tour.gif)
 
 ---
 
-## The problem · المشكلة
+## The problem
 
-An island resort faces three everyday risks:
+An island resort has three daily risks: mosquitoes and rodents near guest areas, water and soil running low, and people entering places they should not. Staff find these on manual rounds, often too late.
 
-| Risk | Example |
-|---|---|
-| 🦟 Pests near guest areas | Mosquitoes and animals around villas, gardens and storage |
-| 💧 Water & soil | Reservoir running low, nursery soil drying out |
-| 🔐 Restricted access | Forced doors, device tampering, forged permits |
+## What the agent does
 
-Manual rounds find these problems **after** they happen.
+Every minute, the agent runs one loop over live data from nine devices:
 
-## The solution · الحل
+| Step | What happens | How |
+| --- | --- | --- |
+| **Sense** | Reads the latest measurements, alarms and events | Cumulocity REST API |
+| **Predict** | Forecasts each sensor 24 hours ahead and finds when it will cross its limit | Least-squares linear regression on the last 12 readings, with R² confidence |
+| **Detect** | Flags unusual readings and suspicious access | z-score against each sensor's own history; spikes in denied permits; scans at night |
+| **Score** | Gives the island one risk score from 0 to 100 | Weighted alarms, forecasts and anomalies |
+| **Recommend** | Turns findings into actions: refill, irrigate, spray, send a technician, escalate an alarm | Rules on top of the forecasts |
+| **Act** | Sends the command to the device and tracks it until the device confirms | Cumulocity Operations (`c8y_Command`): pending, executing, successful |
 
-Nine IoT devices send live data to **Cumulocity IoT**. On top of it, an **Agentic AI layer** watches every sensor, predicts problems, proposes an action, and — after a human approves — **sends the command to the device**.
+### Graduated autonomy
 
+The agent does not act alone on everything.
+
+- **Safe, routine tasks run automatically.** When the reservoir is forecast to drop below 30%, the agent starts the refill pump by itself.
+- **Everything else waits for a person.** Spraying, irrigation, trap service and alarm escalation need one click of approval.
+- **Every decision is logged**, approved or dismissed, as an event in Cumulocity.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["9 IoT devices<br/>water, soil, mosquito, trap,<br/>permit readers, camera, door, tamper"] -->|measurements, events, alarms| B["Cumulocity IoT<br/>devices, data, Smart Rules,<br/>REST API, Operations"]
+  B -->|live data| C["AI agent<br/>forecast, anomalies,<br/>risk score, actions"]
+  C --> D["Dashboard<br/>7 pages, custom widgets"]
+  D -->|approve| C
+  C -->|device command| B
+  B -->|c8y_Command| A
 ```
-Sense → Predict → Detect → Recommend → Human approves → Command sent to device → Logged
-```
 
-![System flow](docs/screenshots/system-flow%20(2).png)
+## What I built
 
-## Features
+- **9 simulated devices** across three areas: Security and Access, Pest Control, Environment
+- **7 dashboard pages**: Home, Alarms, Data Analysis, Guardian Map, Staff, Agentic AI Hub, AI Agent Control
+- **9+ custom widgets** written as Web Components, all reading live data from the platform and refreshing on their own
+- **Ask the Guardian**: a bilingual (Arabic and English) assistant that answers questions from live data
+- **Smart Rules** that email the security team on unauthorized access
+- **Device control** end to end: commands sent by the agent and confirmed by the device
 
-| | Feature | Widget |
-|---|---|---|
-| 🏝️ | **Live home banner** – live KPIs, animated island map with zones that turn red on alarms, sky that follows the time of day, and an **“Ask the Guardian”** box | `01-home-banner.js` |
-| 📟 | **Our IoT devices** – 9 devices in 3 areas, live status, opens each device in Device Management | `02-iot-devices.js` |
-| 🔄 | **How it works** – signal-to-action flow with examples | `03-how-it-works.js` |
-| 🚨 | **Alarms** – by severity and area, repeats grouped as one incident, acknowledge in one click | `04-alarms.js` |
-| 📊 | **Data analysis** – 24 h / 7-day trends and access (permit) activity | `05-data-analysis.js` |
-| 🤖 | **AI Agent Control** – 24 h forecast, anomaly detection, island risk score, approve → **device command via Cumulocity Operations** | `06-ai-agent-control.js` |
-| 📅 | **Weekly AI recommendations** – incidents per area and ranked improvements | `07-weekly-ai-recommendations.js` |
-| 💬 | **Ask the Guardian** – bilingual (EN/AR) assistant that answers from live data (v1, rule-based) | `08-ask-the-guardian.js` |
-| 👥 | **Team page** – who guards which area | `09-team.js` |
-| 🗺️ | **Guardian map** & **live AI insights** (Lit components) | `lit/` |
+## Technology
 
-![AI Agent Control](docs/screenshots/ai-agent-control.png)
+Cumulocity IoT (devices, measurements, events, alarms, Operations, Smart Rules, REST API), JavaScript Web Components, Lit, SVG charts, HTML and CSS.
 
-## How the AI works · آلية الذكاء الاصطناعي
+## Problems I solved
 
-All logic runs inside the dashboard (JavaScript) against the Cumulocity REST API — no external AI service, no data leaves the platform.
+- **Too many alarms:** the simulators were too fast, so alarm counts exploded. I tuned the timing and grouped repeated alarms into one incident.
+- **"No data" on the water sensor:** two similar series existed. The widget now pins the right one.
+- **Commands not supported:** devices rejected commands until I added `c8y_Command` to their supported operations.
+- **Mismatched limits:** the banner and the agent used different mosquito limits. Both now use the same value.
 
-1. **Forecast** – least-squares linear regression on the last 12 h of each sensor; predicts when a reading will cross its limit (with R² as confidence).
-2. **Anomaly detection** – z-score of the latest reading against the sensor’s own recent pattern; plus spike and night-time checks on denied permits.
-3. **Recommendations & risk score** – rules turn forecasts, anomalies and open alarms into ranked actions and a 0–100 island risk score.
-4. **Human in the loop** – a guardian clicks *Let the agent do it*. The agent then:
-   - sends a `c8y_Command` **operation** to the device (e.g. `START_REFILL_PUMP`, `START_IRRIGATION 20`, `ACTIVATE_MISTING NE`),
-   - logs a `c8y_AgentAction` event, and shows the command status (*pending → executed by device*).
+## Next steps
 
-| Method | Why |
-|---|---|
-| Linear regression | Simple, fast, explainable, runs in the browser |
-| Z-score | Finds unusual readings relative to each sensor’s own normal |
-| Rules + approval | Safe actions; people make the final decision |
+- Connect real sensors, pumps and misting systems (the dashboard and agent stay the same; only the device changes)
+- Connect Ask the Guardian to a language model
+- Stronger forecasting as more real data comes in
+- Move device settings into one configuration file, so a new site is just a new device group
 
-## Devices
+## About the demo
 
-| Area | Device | Data |
-|---|---|---|
-| Security & Access | Permit reader (authorized / unauthorized), perimeter camera, door sensor, tamper sensor | events, alarms |
-| Pest Control | Smart mosquito sensor, animal control trap | measurement `Mosquito.Activity`, trap events |
-| Environmental | Water level sensor, soil moisture sensor | `WaterLevel.waterLevel`, `soilMoisture.moisture` |
+The [online demo](https://noorsl.github.io/smart-island-guardian/demo/) runs the same widgets that run on Cumulocity. Because the bootcamp platform is closed, they are connected to a small simulated Cumulocity API that runs in the browser, with simulated sensor data.
 
-Devices in the bootcamp were Cumulocity **device simulators**. See [`docs/SETUP.md`](docs/SETUP.md) for the simulator settings.
+## License
 
-## Installation
+© 2026 Bothynah Salem Alsnany. All rights reserved. This project is shared for viewing and evaluation only. See [LICENSE](LICENSE).
 
-1. In **Cockpit**, add an **HTML widget** → enable **Advanced developer mode** → **Web Component** tab → paste a file from `widgets/`.
-2. Replace the placeholders (`WATER_LEVEL_DEVICE_ID`, `YOUR_GROUP_ID`, …) with your own IDs — see [`docs/SETUP.md`](docs/SETUP.md).
-3. On each simulator that should receive agent commands, add the supported operation **`c8y_Command`**.
+## Contact
 
-## Tech
-
-Cumulocity IoT (Cockpit, Device Management, simulators, Operations, Smart Rules) · Vanilla JavaScript Web Components · Lit · REST API · SVG charts
-
-## Roadmap
-
-- Connect real sensors, pumps and misting systems
-- Connect *Ask the Guardian* to a language model
-- Stronger forecasting models once more real data is collected
-- Move device IDs from code into a configuration file
-
-## Author
-
-**Bothynah Salem Alsnany** — platform, dashboards, custom widgets and AI agent layer.
-Built with the *Island Guardians* team for the Cumulocity × Red Sea Global Agentic AI Bootcamp.
-
-*Screenshots in this repository use sample data.*
+Bothynah Alsnany · [GitHub](https://github.com/noorsl) · reach me on LinkedIn
