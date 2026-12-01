@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Island Guardian · Online demo</title>
+<meta name="description" content="Online demo of Smart Island Guardian, an IoT and Agentic AI platform built on Cumulocity by Bothynah Alsnany.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f1ea;--fg:#1d4e5b;--muted:#5b7f82;--line:#dde3e0;--card:#fffdf8;--primary:#1d5a63;--gold:#d9a93f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:20;background:rgba(244,241,234,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand b{font-family:Manrope,inherit;font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .chip{padding:3px 10px;border-radius:99px;background:#fbe9c6;color:#8a5a00;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  nav{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  nav button{font:inherit;font-size:14px;font-weight:700;padding:8px 16px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+  nav button:hover{color:var(--fg)}
+  nav button[aria-selected="true"]{background:var(--primary);color:#fff}
+  .note{margin:18px 0 0;padding:12px 16px;border:1px solid #ecd9ae;border-radius:12px;background:#fff8e8;font-size:14px;color:#6b5a2e}
+  .note b{color:#4a3c14}
+  main{padding:18px 0 40px}
+  section[hidden]{display:none}
+  section{min-width:0}
+  sg-home-banner,sg-how-it-works,sg-data-analysis,sg-ai-agent-control{display:block;min-width:0;max-width:100%}
+  main{overflow-x:clip}
+  .stack{display:grid;gap:18px}
+  .tip{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;font-size:13px;color:var(--muted)}
+  footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+  @media (max-width:700px){nav{width:100%;overflow-x:auto}nav button{flex:1;white-space:nowrap;padding:8px 10px}}
+</style>
+
+<!-- Simulated Cumulocity API. Loads first, so every widget call below is answered in the browser. -->
+<script src="js/mock-c8y.js"></script>
+<script type="importmap">{ "imports": { "fetch": "./js/c8y-fetch.js" } }</script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><b>Smart Island Guardian</b><span class="chip">Online demo</span></div>
+    <nav role="tablist" aria-label="Pages">
+      <button role="tab" data-tab="home" aria-selected="true">Home</button>
+      <button role="tab" data-tab="data" aria-selected="false">Data Analysis</button>
+      <button role="tab" data-tab="agent" aria-selected="false">AI Agent Control</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <p class="note"><b>Demo mode:</b> these are the same widgets that run on the Cumulocity IoT platform, connected here to simulated island sensors that run in your browser. Try asking the Guardian a question, or open <b>AI Agent Control</b> and click <b>Let the agent do it</b> to send a command to a device.</p>
+</div>
+
+<main class="wrap">
+  <section id="home" class="stack" data-panel="home"></section>
+  <section id="data" data-panel="data" hidden></section>
+  <section id="agent" data-panel="agent" hidden>
+    <p class="tip">The agent runs every few seconds in this demo. Safe tasks such as refilling the reservoir run on their own; every other action waits for your approval.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Bothynah Salem Alsnany. All rights reserved.</span>
+    <span>Built on Cumulocity IoT during the Agentic AI &amp; IoT Bootcamp. Sensor data on this page is simulated.</span>
+  </div>
+</footer>
+
+<script type="module">
+  import SmartGuardianBanner from './widgets/home-banner.js';
+  import SmartGuardianHowItWorks from './widgets/how-it-works.js';
+  import SmartGuardianDataAnalysis from './widgets/data-analysis.js';
+  import SmartGuardianAiPredictions from './widgets/ai-agent-control.js';
+
+  customElements.define('sg-home-banner', SmartGuardianBanner);
+  customElements.define('sg-how-it-works', SmartGuardianHowItWorks);
+  customElements.define('sg-data-analysis', SmartGuardianDataAnalysis);
+  customElements.define('sg-ai-agent-control', SmartGuardianAiPredictions);
+
+  // Each page is created the first time it is opened, so its charts measure the real width.
+  const WIDGETS = { home: ['sg-home-banner', 'sg-how-it-works'], data: ['sg-data-analysis'], agent: ['sg-ai-agent-control'] };
+  const mounted = {};
+
+  function show(tab) {
+    if (!WIDGETS[tab]) tab = 'home';
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== tab; });
+    document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    if (!mounted[tab]) {
+      const panel = document.querySelector('[data-panel="' + tab + '"]');
+      WIDGETS[tab].forEach(name => panel.appendChild(document.createElement(name)));
+      mounted[tab] = true;
+    }
+    if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+  document.addEventListener('sg-nav', e => show(e.detail));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || 'home');
+</script>
+</body>
+</html>
