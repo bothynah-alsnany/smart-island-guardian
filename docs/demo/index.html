@@ -26,7 +26,7 @@
   main{padding:18px 0 40px}
   section[hidden]{display:none}
   section{min-width:0}
-  sg-home-banner,sg-how-it-works,sg-data-analysis,sg-ai-agent-control{display:block;min-width:0;max-width:100%}
+  sg-home-banner,sg-iot-devices,sg-alarms,sg-ai-insights,sg-weekly-ai,sg-team,sg-how-it-works,sg-data-analysis,sg-ai-agent-control{display:block;min-width:0;max-width:100%}
   main{overflow-x:clip}
   .stack{display:grid;gap:18px}
   .tip{margin:0 0 12px;font-size:14px;color:var(--muted)}
@@ -46,12 +46,12 @@
   .tour-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   .tour-btns button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;cursor:pointer}
   .tour-btns [data-end]{background:#f3d48a;border-color:#f3d48a;color:#2a1e00}
-  @media (max-width:700px){nav{width:100%;overflow-x:auto}nav button{flex:1;white-space:nowrap;padding:8px 10px}}
+  @media (max-width:700px){.right{width:100%;min-width:0}nav{width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}nav button{flex:none;white-space:nowrap;padding:8px 12px}}
 </style>
 
 <!-- Simulated Cumulocity API. Loads first, so every widget call below is answered in the browser. -->
 <script src="js/mock-c8y.js"></script>
-<script type="importmap">{ "imports": { "fetch": "./js/c8y-fetch.js" } }</script>
+<script type="importmap">{ "imports": { "fetch": "./js/c8y-fetch.js", "styles": "./js/c8y-styles.js", "lit": "https://cdn.jsdelivr.net/gh/lit/dist@3/core/lit-core.min.js" } }</script>
 </head>
 <body>
 <header>
@@ -61,8 +61,11 @@
     <button class="cta" data-tour>Watch the AI agent work</button>
     <nav role="tablist" aria-label="Pages">
       <button role="tab" data-tab="home" aria-selected="true">Home</button>
+      <button role="tab" data-tab="alarms" aria-selected="false">Alarms</button>
       <button role="tab" data-tab="data" aria-selected="false">Data Analysis</button>
+      <button role="tab" data-tab="hub" aria-selected="false">AI Hub</button>
       <button role="tab" data-tab="agent" aria-selected="false">AI Agent Control</button>
+      <button role="tab" data-tab="staff" aria-selected="false">Staff</button>
     </nav>
     </div>
   </div>
@@ -74,10 +77,13 @@
 
 <main class="wrap">
   <section id="home" class="stack" data-panel="home"></section>
+  <section id="alarms" data-panel="alarms" hidden></section>
   <section id="data" data-panel="data" hidden></section>
+  <section id="hub" class="stack" data-panel="hub" hidden></section>
   <section id="agent" data-panel="agent" hidden>
     <p class="tip">The agent runs every few seconds in this demo. Safe tasks such as refilling the reservoir run on their own; every other action waits for your approval.</p>
   </section>
+  <section id="staff" data-panel="staff" hidden></section>
 </main>
 
 <footer>
@@ -90,17 +96,27 @@
 <script type="module">
   import SmartGuardianBanner from './widgets/home-banner.js';
   import SmartGuardianHowItWorks from './widgets/how-it-works.js';
+  import IotDevicesWidget from './widgets/iot-devices.js';
+  import SmartGuardianAlarms from './widgets/alarms.js';
+  import WeeklyAiReview from './widgets/weekly-ai-recommendations.js';
+  import SmartGuardianTeam from './widgets/team.js';
   import SmartGuardianDataAnalysis from './widgets/data-analysis.js';
   import SmartGuardianAiPredictions from './widgets/ai-agent-control.js';
   import { startTour } from './js/tour.js';
 
   customElements.define('sg-home-banner', SmartGuardianBanner);
   customElements.define('sg-how-it-works', SmartGuardianHowItWorks);
+  customElements.define('sg-iot-devices', IotDevicesWidget);
+  customElements.define('sg-alarms', SmartGuardianAlarms);
+  customElements.define('sg-weekly-ai', WeeklyAiReview);
+  customElements.define('sg-team', SmartGuardianTeam);
   customElements.define('sg-data-analysis', SmartGuardianDataAnalysis);
   customElements.define('sg-ai-agent-control', SmartGuardianAiPredictions);
 
   // Each page is created the first time it is opened, so its charts measure the real width.
-  const WIDGETS = { home: ['sg-home-banner', 'sg-how-it-works'], data: ['sg-data-analysis'], agent: ['sg-ai-agent-control'] };
+  const WIDGETS = { home: ['sg-home-banner', 'sg-iot-devices', 'sg-how-it-works'], alarms: ['sg-alarms'], data: ['sg-data-analysis'], agent: ['sg-ai-agent-control'], hub: ['sg-ai-insights', 'sg-weekly-ai'], staff: ['sg-team'] };
+  // Lit widgets load Lit from a CDN, so they are imported only when their page opens.
+  const LAZY = { 'sg-ai-insights': './widgets/ai-insights.js' };
   const mounted = {};
 
   function show(tab) {
@@ -109,7 +125,12 @@
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (!mounted[tab]) {
       const panel = document.querySelector('[data-panel="' + tab + '"]');
-      WIDGETS[tab].forEach(name => panel.appendChild(document.createElement(name)));
+      WIDGETS[tab].forEach(name => {
+        panel.appendChild(document.createElement(name));
+        if (LAZY[name] && !customElements.get(name)) import(LAZY[name]).then(m => customElements.define(name, m.default)).catch(() => {
+          panel.insertAdjacentHTML('beforeend', '<p class="tip">This widget needs an internet connection to load the Lit library.</p>');
+        });
+      });
       mounted[tab] = true;
     }
     if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab);
@@ -125,7 +146,7 @@
   document.querySelector('[data-tour]').addEventListener('click', () => startTour(show));
   const params = new URLSearchParams(location.search);
   let seen = false; try { seen = sessionStorage.getItem('sg-tour-seen') === '1'; sessionStorage.setItem('sg-tour-seen', '1'); } catch (e) {}
-  if (params.get('tour') === '1' || (!seen && params.get('tour') !== '0' && !location.hash.slice(1).match(/data|agent/))) setTimeout(() => startTour(show), 1500);
+  if (params.get('tour') === '1' || (!seen && params.get('tour') !== '0' && ['', 'home'].indexOf(location.hash.slice(1)) > -1)) setTimeout(() => startTour(show), 1500);
 </script>
 </body>
 </html>

@@ -59,7 +59,7 @@ const TEMPLATE = `
     </article>
 
     <article class="sga-card" data-card="trap">
-      <div class="sga-card-head"><div><h3>Animal Control</h3><p class="sga-sub">Smart Pest Trap · service status</p></div><span class="sga-badge" data-badge>…</span></div>
+      <div class="sga-card-head"><div><h3>Animal Control</h3><p class="sga-sub">Animal control trap · service status</p></div><span class="sga-badge" data-badge>…</span></div>
       <div class="sga-split">
         <div><strong data-alarms>–</strong><p>Alarms in period</p></div>
         <div><strong data-state>–</strong><p>Current status</p></div>

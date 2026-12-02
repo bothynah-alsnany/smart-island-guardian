@@ -17,7 +17,7 @@
   };
   var NAMES = {
     '1001': 'Water Level Sensor #1', '1002': 'Soil Moisture Sensor #1', '1003': 'Smart Mosquito Sensor',
-    '1004': 'Smart Pest Trap', '1005': 'Permit reader: Authorized', '1006': 'Permit reader: Unauthorized',
+    '1004': 'Animal Control Trap', '1005': 'Permit reader: Authorized', '1006': 'Permit reader: Unauthorized',
     '1007': 'Door Forced Open Sensor', '1008': 'Perimeter Security Camera', '1009': 'Security Tamper Sensor'
   };
   function src(id) { return { id: id, name: NAMES[id] || id }; }
@@ -116,6 +116,23 @@
   addAlarm(DEV.tamper, 'Tamper', 'CRITICAL', 'Critical alert: security device tampering detected', START - 9 * H, 'CLEARED', 1);
   trapLog.forEach(function (x) { if (x.busy && x.t < START - 3 * H) addAlarm(DEV.trap, 'TrapCapture', 'MAJOR', 'Animal captured: trap service required', x.t, 'CLEARED'); });
 
+  // Earlier sensor alarms, so the weekly review has a realistic history.
+  (function () {
+    var LIMITS = [
+      { id: DEV.water, type: 'LowWaterLevel', text: 'Low water level detected', on: function (v) { return v < 30; } },
+      { id: DEV.soil, type: 'LowSoilMoisture', text: 'Low soil moisture detected', on: function (v) { return v < 30; } },
+      { id: DEV.mosquito, type: 'MosquitoActivity', text: 'Pest Guardian Alert: Mosquito activity critical', on: function (v) { return v >= 8; } }
+    ];
+    LIMITS.forEach(function (l) {
+      var was = false;
+      for (var t = START - HISTORY; t < START - H; t += 15 * MIN) {
+        var on = l.on(SENSORS[l.id].value(t));
+        if (on && !was) addAlarm(l.id, l.type, 'WARNING', l.text, t, 'CLEARED');
+        was = on;
+      }
+    });
+  })();
+
   // Alarms that follow the sensors: raised when a reading crosses its limit, cleared when it recovers.
   var RULES = [
     { id: DEV.water, type: 'LowWaterLevel', severity: 'WARNING', text: 'Low water level detected', on: function () { return now(DEV.water) < 30; } },
@@ -193,6 +210,13 @@
       var s = SENSORS[m[1]]; return { c8y_SupportedSeries: s ? [s.frag + '.' + s.series] : [] };
     }
     if (method === 'GET' && path === '/inventory/managedObjects/1000/childAdditions') return { references: [] };
+    if (method === 'GET' && path === '/inventory/managedObjects') {
+      return { managedObjects: Object.keys(NAMES).map(function (id) {
+        var mo = { id: id, name: NAMES[id], c8y_IsDevice: {} };
+        if (SENSORS[id]) mo.c8y_RequiredAvailability = { responseInterval: 30 };
+        return mo;
+      }), statistics: { pageSize: 2000, currentPage: 1 } };
+    }
 
     if (method === 'GET' && path === '/measurement/measurements/series') {
       var sr = SENSORS[source], name = q.get('series') || ''; if (!sr || name !== sr.frag + '.' + sr.series) return { values: {}, series: [] };
@@ -213,7 +237,8 @@
     }
 
     if (method === 'GET' && path === '/event/events') {
-      var type = q.get('type'), list = (events[source] || []).filter(function (e) {
+      var pool = source ? (events[source] || []) : Object.keys(events).reduce(function (all, k) { return all.concat(events[k]); }, []);
+      var type = q.get('type'), list = pool.filter(function (e) {
         var t = new Date(e.time).getTime(); return t >= from && t <= to && (!type || e.type === type);
       }).sort(byTimeDesc);
       var p = page(list, q); p.res.events = p.items; return p.res;

@@ -8,9 +8,9 @@ Built for the *Cumulocity × Red Sea Global Agentic AI Bootcamp*.
 
 ### [Open the live demo](https://noorsl.github.io/smart-island-guardian/demo/)
 
-A one-minute guided tour starts by itself: the agent forecasts, spots anomalies, refills the reservoir on its own, and sends an approved command to a device.
+Click the animation or the link to try it yourself. A one-minute guided tour starts by itself: the agent forecasts, spots anomalies, refills the reservoir on its own, and sends an approved command to a device.
 
-![The AI agent at work](docs/demo/agent-tour.gif)
+[![The AI agent at work: click to open the live demo](docs/demo/agent-tour.gif)](https://noorsl.github.io/smart-island-guardian/demo/)
 
 ---
 
@@ -142,7 +142,7 @@ Both traps are designed to blend into a resort, so guests do not notice them.
 
 ## Online demo
 
-The bootcamp platform is closed, so the [online demo](https://noorsl.github.io/smart-island-guardian/demo/) runs the same widgets against a small simulated Cumulocity API inside the browser (`docs/demo/js/mock-c8y.js`). Sensor data in the demo is simulated; the widget code is the real code.
+The bootcamp platform is closed, so the [online demo](https://noorsl.github.io/smart-island-guardian/demo/) runs the same widgets against a small simulated Cumulocity API inside the browser (`docs/demo/js/mock-c8y.js`). It has the app's pages: **Home** (banner, IoT devices, how it works), **Alarms**, **Data Analysis**, **AI Hub** (live insights and weekly recommendations), **AI Agent Control** and **Staff**. Sensor data in the demo is simulated; the widget code is the real code.
 
 ## Installation
 

@@ -652,7 +652,7 @@ function sgbInit(root, host){
 
   // Online demo: the dashboards that exist in the demo open as tabs; the rest show a short note.
   function openPage(id){
-    var tab = { '451321802': 'data', '431249090': 'agent' }[id];
+    var tab = { '55715213': 'alarms', '451321802': 'data', '221157173': 'hub', '431249090': 'agent', '141133981': 'staff' }[id];
     if(tab){ host.dispatchEvent(new CustomEvent('sg-nav', { detail: tab, bubbles: true, composed: true })); return; }
     toast('This page is not part of the online demo');
   }
