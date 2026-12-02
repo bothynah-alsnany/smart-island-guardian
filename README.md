@@ -61,7 +61,7 @@ An **Auto mode** switch lets the team pause automatic actions, so that every act
 | **Data analysis**: 24 h / 7-day trends and access (permit) activity | `05-data-analysis.js` |
 | **AI Agent Control**: 24 h forecast, anomaly detection, island risk score, graduated autonomy and **device commands via Cumulocity Operations** | `06-ai-agent-control.js` |
 | **Weekly AI recommendations**: incidents per area and ranked improvements | `07-weekly-ai-recommendations.js` |
-| **Ask the Guardian**: bilingual (EN/AR) assistant that answers from live data (v1, rule-based) | `08-ask-the-guardian.js` |
+| **Ask the Guardian**: bilingual (EN/AR) assistant that answers from live data (rule-based by design) | `08-ask-the-guardian.js` |
 | **Team page**: who guards which area | `09-team.js` |
 | **Guardian map** & **live AI insights** (Lit components) | `lit/` |
 
@@ -83,6 +83,8 @@ All logic runs inside the dashboard (JavaScript) against the Cumulocity REST API
 | Linear regression | Simple, fast, explainable, runs in the browser |
 | Z-score | Finds unusual readings relative to each sensor’s own normal |
 | Rules + graduated autonomy | Routine tasks run on their own; people decide the rest |
+
+**Why *Ask the Guardian* is rule-based, not a language model:** it costs nothing per question, no data leaves the platform, and it always answers with the real number from the sensor, so it never makes up a value. Its only limit is that it understands the topics it was written for (water, soil, mosquitoes, traps, permits, alarms, actions).
 
 ## Devices
 
@@ -191,7 +193,7 @@ Cumulocity IoT (Cockpit, Device Management, simulators, Operations, Smart Rules)
 ## Roadmap
 
 - Connect real sensors, pumps and misting systems (the dashboard and agent stay the same; only the device changes)
-- Connect *Ask the Guardian* to a language model
+- Teach *Ask the Guardian* more topics and phrasings in Arabic and English
 - Stronger forecasting models once more real data is collected
 - Move device IDs from code into a configuration file
 
