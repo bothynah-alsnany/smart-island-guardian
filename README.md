@@ -46,7 +46,7 @@ The agent does not act alone on everything.
 | Irrigate the nursery | `START_IRRIGATION 20` | Yes |
 | Spray mosquitoes | `ACTIVATE_MISTING NE` | Yes |
 | Service the animal trap | `TRAP_SERVICE_MODE ON` | Yes |
-| Escalate an old critical alarm | Acknowledge + notify | Yes |
+| Escalate an old critical alarm | Acknowledge + log | Yes |
 
 An **Auto mode** switch lets the team pause automatic actions, so that every action waits for approval. Every decision, automatic, approved or dismissed, is logged as an event in Cumulocity.
 
@@ -85,6 +85,14 @@ All logic runs inside the dashboard (JavaScript) against the Cumulocity REST API
 | Rules + graduated autonomy | Routine tasks run on their own; people decide the rest |
 
 **Why *Ask the Guardian* is rule-based, not a language model:** it costs nothing per question, no data leaves the platform, and it always answers with the real number from the sensor, so it never makes up a value. Its only limit is that it understands the topics it was written for (water, soil, mosquitoes, traps, permits, alarms, actions).
+
+## What is built vs planned · المنفّذ والمخطط
+
+| Status | What |
+|---|---|
+| **Built and working on Cumulocity** | Live dashboards on the REST API (`/measurement`, `/event`, `/alarm`, `/inventory`). Forecasts (linear regression), anomaly detection (z-score), risk score and ranked actions. Device commands sent with `/devicecontrol/operations` and tracked until the device reports *successful* or *failed*. Automatic reservoir refill, with every decision logged as a `c8y_AgentAction` event. Email on unauthorized access through a Smart Rule. |
+| **Simulated** | The nine devices are Cumulocity simulators, not field hardware. The online demo replaces the platform with a simulated API in the browser. |
+| **Planned** | The real device designs below, sending notifications from the agent's escalations, and moving device IDs into one configuration. |
 
 ## Devices
 

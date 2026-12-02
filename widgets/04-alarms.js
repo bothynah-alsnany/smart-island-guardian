@@ -1,13 +1,9 @@
 // Smart Guardian - Active Alarms
 // Advanced developer mode -> Web Component tab -> delete everything -> paste this
 
-// Which part of the island this copy shows. Use 'all' on Home / Alarms,
-// 'pest' on the Pest Control page, 'security' on Access Control, 'env' on Environmental Monitoring.
-const SECTION = 'all';
-
 const AREAS = {
-  'DOOR_SENSOR_DEVICE_ID': 'security', 'CAMERA_DEVICE_ID': 'security', 'PERMIT_AUTHORIZED_DEVICE_ID': 'security', 'PERMIT_UNAUTHORIZED_DEVICE_ID': 'security', 'TAMPER_SENSOR_DEVICE_ID': 'security',
-  'MOSQUITO_DEVICE_ID': 'pest', 'ANIMAL_TRAP_DEVICE_ID': 'pest',
+  'DOOR_DEVICE_ID': 'security', 'CAMERA_DEVICE_ID': 'security', 'PERMIT_AUTHORIZED_DEVICE_ID': 'security', 'PERMIT_UNAUTHORIZED_DEVICE_ID': 'security', 'TAMPER_DEVICE_ID': 'security',
+  'MOSQUITO_DEVICE_ID': 'pest', 'TRAP_DEVICE_ID': 'pest',
   'WATER_LEVEL_DEVICE_ID': 'env', 'SOIL_MOISTURE_DEVICE_ID': 'env'
 };
 const AREA_LABEL = { security: 'Security & Access', pest: 'Pest Control', env: 'Environmental' };
@@ -141,11 +137,6 @@ function sglInit(root){
   var q = function(sel){ return root.querySelector(sel); };
   var state = { sev:'ALL', area:'all', status:'ACTIVE', alarms:[], seen:{}, demo:false };
   var listEl = q('[data-list]'), toastEl = q('[data-toast]');
-  if(SECTION !== 'all' && AREA_LABEL[SECTION]){
-    state.area = SECTION;
-    var areasRow = q('.sgl-areas'); if(areasRow) areasRow.style.display = 'none';
-    q('.sgl-title').textContent = AREA_LABEL[SECTION] + ' alarms';
-  }
 
   function headers(json){
     var h = { Accept:'application/json' };
@@ -171,11 +162,11 @@ function sglInit(root){
     var now = Date.now(), mk = function(id, name, sev, text, mins, count){
       return { id:'demo' + id + sev, source:{ id:id, name:name }, severity:sev, text:text, time:new Date(now - mins * 60000).toISOString(), count:count, status:'ACTIVE' }; };
     return [
-      mk('DOOR_SENSOR_DEVICE_ID', 'Door Forced Open Sensor', 'CRITICAL', 'Unauthorized entry attempt detected', 3, 15376),
+      mk('DOOR_DEVICE_ID', 'Door Forced Open Sensor', 'CRITICAL', 'Unauthorized entry attempt detected', 3, 15376),
       mk('CAMERA_DEVICE_ID', 'Perimeter Security Camera', 'CRITICAL', 'Someone entered a restricted area', 5, 15368),
-      mk('TAMPER_SENSOR_DEVICE_ID', 'Security Tamper Sensor', 'CRITICAL', 'Tampering detected on device housing', 12, 204),
+      mk('TAMPER_DEVICE_ID', 'Security Tamper Sensor', 'CRITICAL', 'Tampering detected on device housing', 12, 204),
       mk('PERMIT_UNAUTHORIZED_DEVICE_ID', 'Permit reader: Unauthorized', 'MAJOR', 'Unauthorized permit scanned', 7, 5120),
-      mk('ANIMAL_TRAP_DEVICE_ID', 'Smart Pest Trap', 'MAJOR', 'Trap occupied: service required', 9, 46388),
+      mk('TRAP_DEVICE_ID', 'Animal Control Trap', 'MAJOR', 'Trap occupied: service required', 9, 46388),
       mk('MOSQUITO_DEVICE_ID', 'Smart Mosquito Sensor', 'WARNING', 'High mosquito activity', 21, 3571),
       mk('WATER_LEVEL_DEVICE_ID', 'Water Level Sensor 1', 'WARNING', 'Water level below threshold', 40, 190),
       mk('SOIL_MOISTURE_DEVICE_ID', 'Soil Moisture sensor 1', 'WARNING', 'Soil moisture low', 55, 185)
@@ -201,7 +192,7 @@ function sglInit(root){
       render();
       var live = q('[data-live]');
       live.className = 'sgl-live ' + (state.demo ? 'is-demo' : 'is-on');
-      q('[data-live-text]').textContent = state.demo ? 'Sample data (preview)' :
+      q('[data-live-text]').textContent = state.demo ? 'Not connected to Cumulocity · showing sample data' :
         'Live · updated ' + new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
     });
   }

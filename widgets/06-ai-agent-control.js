@@ -1,12 +1,12 @@
-// Smart Guardian - AI Predictions & Agent Actions
+// Smart Guardian - AI Predictions & Agent Actions (with graduated autonomy)
 // Advanced developer mode -> Web Component tab -> delete everything -> paste this
 import { fetch as c8yFetch } from 'fetch';
 
 const DEV = {
-  water: 'WATER_LEVEL_DEVICE_ID', soil: 'SOIL_MOISTURE_DEVICE_ID', mosquito: 'MOSQUITO_DEVICE_ID', trap: 'ANIMAL_TRAP_DEVICE_ID',
-  permitOk: 'PERMIT_AUTHORIZED_DEVICE_ID', permitDeny: 'PERMIT_UNAUTHORIZED_DEVICE_ID', door: 'DOOR_SENSOR_DEVICE_ID', camera: 'CAMERA_DEVICE_ID', tamper: 'TAMPER_SENSOR_DEVICE_ID'
+  water: 'WATER_LEVEL_DEVICE_ID', soil: 'SOIL_MOISTURE_DEVICE_ID', mosquito: 'MOSQUITO_DEVICE_ID', trap: 'TRAP_DEVICE_ID',
+  permitOk: 'PERMIT_AUTHORIZED_DEVICE_ID', permitDeny: 'PERMIT_UNAUTHORIZED_DEVICE_ID', door: 'DOOR_DEVICE_ID', camera: 'CAMERA_DEVICE_ID', tamper: 'TAMPER_DEVICE_ID'
 };
-const ALL_DEVICES = ['WATER_LEVEL_DEVICE_ID', 'SOIL_MOISTURE_DEVICE_ID', 'MOSQUITO_DEVICE_ID', 'ANIMAL_TRAP_DEVICE_ID', 'PERMIT_AUTHORIZED_DEVICE_ID', 'PERMIT_UNAUTHORIZED_DEVICE_ID', 'DOOR_SENSOR_DEVICE_ID', 'CAMERA_DEVICE_ID', 'TAMPER_SENSOR_DEVICE_ID'];
+const ALL_DEVICES = ['WATER_LEVEL_DEVICE_ID', 'SOIL_MOISTURE_DEVICE_ID', 'MOSQUITO_DEVICE_ID', 'TRAP_DEVICE_ID', 'PERMIT_AUTHORIZED_DEVICE_ID', 'PERMIT_UNAUTHORIZED_DEVICE_ID', 'DOOR_DEVICE_ID', 'CAMERA_DEVICE_ID', 'TAMPER_DEVICE_ID'];
 
 // Forecast models: fragment + series of each sensor, the limit that matters and its direction.
 const MODELS = [
@@ -17,14 +17,20 @@ const MODELS = [
 const HISTORY_H = 12;
 const HORIZON_H = 24;
 const REFRESH_MS = 60000;
+// After an action is approved, dismissed or done automatically, hide it for this many hours.
+const HANDLED_WINDOW_H = 6;
 const ACTION_TYPE = 'c8y_AgentAction';
-// Device commands the agent sends through Cumulocity Operations after a guardian approves.
+// Device commands the agent sends through Cumulocity Operations.
 const COMMANDS = {
   refill:   { name: 'Start reservoir refill pump', text: 'START_REFILL_PUMP' },
   irrigate: { name: 'Start nursery irrigation (20 min)', text: 'START_IRRIGATION 20' },
   spray:    { name: 'Activate mosquito misting – Northeast zone', text: 'ACTIVATE_MISTING NE' },
   trap:     { name: 'Put trap in service mode', text: 'TRAP_SERVICE_MODE ON' }
 };
+// Graduated autonomy: 'auto' = the agent acts on its own (safe, routine task),
+// 'approve' = a guardian must approve first. Anything not listed needs approval.
+const AUTONOMY = { refill: 'auto', irrigate: 'approve', spray: 'approve', trap: 'approve' };
+const AUTO_KEY = 'sg-agent-auto-mode';
 const OP_TYPE = 'application/vnd.com.nsn.cumulocity.operation+json';
 
 const TEMPLATE = `
@@ -33,9 +39,9 @@ const TEMPLATE = `
     <div class="aip-hero-text">
       <p class="aip-kicker"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg>Agentic AI</p>
       <h2 class="aip-title">AI Agent Control</h2>
-      <p class="aip-tagline">Predict · Approve · Act on devices</p>
+      <p class="aip-tagline">Predict · Decide · Act on devices</p>
       <p class="aip-brief" data-brief>The agent is analysing live sensor data…</p>
-      <p class="aip-brief-ar" dir="rtl" lang="ar">الوكيل الذكي يتنبأ بالمشكلة، ويقترح الإجراء، وبعد موافقتك يتحكم بالجهاز</p>
+      <p class="aip-brief-ar" dir="rtl" lang="ar">الوكيل الذكي يتنبأ بالمشكلة، وينفّذ المهام الآمنة تلقائيًا، ويطلب موافقتك في الباقي</p>
     </div>
     <div class="aip-risk" data-risk>
       <div class="aip-gauge"><svg viewBox="0 0 120 70"><path class="aip-gauge-bg" d="M10 62a50 50 0 0 1 100 0"/><path class="aip-gauge-fg" data-gauge d="M10 62a50 50 0 0 1 100 0"/></svg>
@@ -56,7 +62,11 @@ const TEMPLATE = `
         <ul class="aip-list" data-anomalies><li class="aip-empty">Checking…</li></ul>
       </div>
       <div class="aip-panel">
-        <h3>Agent actions <small>approve and the agent sends the command to the device</small></h3>
+        <h3>Agent actions <small>safe tasks run automatically · the rest need your approval</small></h3>
+        <div class="aip-auto">
+          <span class="aip-auto-text" data-auto-text></span>
+          <button class="aip-switch" data-auto role="switch" aria-checked="true" aria-label="Auto mode"><span></span></button>
+        </div>
         <ul class="aip-list" data-actions><li class="aip-empty">Checking…</li></ul>
         <h4 class="aip-log-title">Agent activity log</h4>
         <ul class="aip-log" data-log><li class="aip-empty">No actions yet</li></ul>
@@ -132,6 +142,16 @@ const TEMPLATE = `
 .aip-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:18px}
 .aip-panel{padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .aip-panel h3{margin-bottom:10px}
+.aip-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:12.5px;color:#3c5a60}
+.aip-auto b{color:var(--fg)}
+.aip-switch{flex:none;position:relative;width:42px;height:24px;border-radius:99px;border:0;background:#c9d6d8;transition:background .2s}
+.aip-switch span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.aip-switch[aria-checked="true"]{background:var(--good)}
+.aip-switch[aria-checked="true"] span{transform:translateX(18px)}
+.aip-badge{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:800;vertical-align:middle}
+.aip-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.aip-badge.is-auto{background:#e7f5ed;color:var(--good)}
+.aip-badge.is-approve{background:#eef3f4;color:var(--muted)}
 .aip-list{display:grid;gap:8px}
 .aip-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;animation:aipIn .4s ease both}
 .aip-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%}
@@ -151,7 +171,7 @@ const TEMPLATE = `
 .aip-log li span{color:var(--muted);white-space:nowrap}
 .aip-op{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--muted)}
 .aip-op.is-successful{color:var(--good)}.aip-op.is-executing,.aip-op.is-pending{color:var(--warn)}.aip-op.is-failed{color:var(--bad)}
-.aip-log .is-approved b{color:var(--good)}.aip-log .is-dismissed b{color:var(--muted)}
+.aip-log .is-approved b{color:var(--good)}.aip-log .is-dismissed b{color:var(--muted)}.aip-log .is-auto b{color:var(--line)}
 .aip-foot{margin-top:14px;font-size:11.5px;color:var(--muted)}
 .aip-toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,10px);opacity:0;z-index:5;padding:8px 14px;border-radius:8px;
   background:#123f4a;color:#fff;font-size:12.5px;transition:.3s;pointer-events:none}
@@ -163,7 +183,9 @@ const TEMPLATE = `
 
 function aipInit(root){
   var q = function(sel){ return root.querySelector(sel); };
-  var state = { ops: {}, forecasts: [], anomalies: [], actions: [], log: [], localLog: [], remoteLog: [], alarms: [], busy: false };
+  var state = { ops: {}, forecasts: [], anomalies: [], actions: [], log: [], localLog: [], remoteLog: [], alarms: [], busy: false,
+    autoOn: true, autoSent: {}, autoDone: [] };
+  try{ if(localStorage.getItem(AUTO_KEY) === 'off') state.autoOn = false; }catch(e){}
 
   // ---------- API ----------
   function headers(json){
@@ -189,7 +211,7 @@ function aipInit(root){
   function iso(d){ return d.toISOString(); }
   function esc(s){ var d = document.createElement('span'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
   function toast(msg){ var t = q('[data-toast]'); t.textContent = msg; t.classList.add('show'); clearTimeout(t.tm);
-    t.tm = setTimeout(function(){ t.classList.remove('show'); }, 2200); }
+    t.tm = setTimeout(function(){ t.classList.remove('show'); }, 2600); }
   function round(v){ return Math.round(v * 10) / 10; }
   function hoursText(h){
     if(h < 1) return 'under 1 hour';
@@ -233,7 +255,6 @@ function aipInit(root){
   // ---------- AI: trend forecast (least-squares regression) ----------
   function forecast(model, pts){
     if(!pts || pts.length < 3){ return { model: model, pts: pts || [], ok: false }; }
-    // use the most recent run of readings (simulators restart their scenario, so cut at big drops/jumps)
     var recent = pts.slice(-12);
     var now = Date.now();
     var n = recent.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -321,15 +342,36 @@ function aipInit(root){
     oldCritical.slice(0, 2).forEach(function(a){
       acts.push({ key: 'ack-' + a.id, device: a.source.id, alarm: a.id, level: 'bad',
         title: 'Acknowledge & escalate: ' + (a.source.name || 'security device'),
-        text: '“' + (a.text || a.type) + '” has been open for ' + hoursText((Date.now() - new Date(a.creationTime || a.time).getTime()) / 3600000) + '. The agent will acknowledge it and notify the on-call team.' });
+        text: '“' + (a.text || a.type) + '” has been open for ' + hoursText((Date.now() - new Date(a.creationTime || a.time).getTime()) / 3600000) + '. The agent will acknowledge it and log the escalation.' });
     });
-    // hide actions already handled in the last 24 h
+    // hide actions already handled recently (approved, dismissed or done automatically)
     var done = {};
     state.log.forEach(function(e){
       var k = e[ACTION_TYPE] && e[ACTION_TYPE].key;
-      if(k && Date.now() - new Date(e.time).getTime() < 86400000) done[k] = true;
+      if(k && Date.now() - new Date(e.time).getTime() < HANDLED_WINDOW_H * 3600000) done[k] = true;
     });
     return acts.filter(function(a){ return !done[a.key]; });
+  }
+
+  // ---------- AI: graduated autonomy ----------
+  function autonomyOf(a){ return AUTONOMY[a.key] === 'auto' && COMMANDS[a.key] ? 'auto' : 'approve'; }
+  function canActAlone(a){
+    var last = state.autoSent[a.key];
+    var recent = last && Date.now() - last < HANDLED_WINDOW_H * 3600000;
+    return state.autoOn && autonomyOf(a) === 'auto' && !recent;
+  }
+  // Safe, routine actions: the agent sends the command and logs it without waiting for approval.
+  function runAuto(acts){
+    var autos = acts.filter(canActAlone);
+    return Promise.all(autos.map(function(a){
+      state.autoSent[a.key] = Date.now();
+      return sendCommand(a).then(function(cmd){
+        return logAction(a, 'auto', cmd).catch(function(){
+          state.localLog.unshift({ time: new Date().toISOString(), text: a.title, local: true,
+            c8y_AgentAction: { key: a.key, title: a.title, status: 'auto' } });
+        }).then(function(){ return { a: a, cmd: cmd }; });
+      });
+    }));
   }
 
   function riskScore(alarms, fcs, anomalies){
@@ -396,17 +438,33 @@ function aipInit(root){
     }).join('');
   }
 
+  function renderAutoSwitch(){
+    q('[data-auto]').setAttribute('aria-checked', state.autoOn ? 'true' : 'false');
+    q('[data-auto-text]').innerHTML = state.autoOn
+      ? '<b>Auto mode ON</b> · the agent refills the reservoir on its own. Everything else needs your approval.'
+      : '<b>Auto mode OFF</b> · every action waits for your approval.';
+  }
+
+  function badge(a){
+    if(autonomyOf(a) === 'auto' && state.autoOn) return '<span class="aip-badge is-auto">Auto</span>';
+    if(autonomyOf(a) === 'auto') return '<span class="aip-badge is-approve">Auto paused · needs approval</span>';
+    return '<span class="aip-badge is-approve">Needs approval</span>';
+  }
+
   function renderActions(){
     var el = q('[data-actions]');
-    if(!state.actions.length){ el.innerHTML = '<li class="aip-empty">No pending actions. The agent has nothing to do right now.</li>'; return; }
+    if(!state.actions.length){ el.innerHTML = '<li class="aip-empty">No pending actions. The agent has nothing waiting for you right now.</li>'; return; }
     el.innerHTML = state.actions.map(function(a, i){
-      return '<li class="aip-item"><span class="aip-dot is-' + a.level + '"></span><div class="aip-item-main"><p class="aip-item-title">' + esc(a.title) + '</p><p class="aip-item-text">' + esc(a.text) + '</p>' +
+      return '<li class="aip-item"><span class="aip-dot is-' + a.level + '"></span><div class="aip-item-main"><p class="aip-item-title">' + esc(a.title) + badge(a) + '</p><p class="aip-item-text">' + esc(a.text) + '</p>' +
         '<div class="aip-btns"><button class="aip-ok" data-ok="' + i + '">Let the agent do it</button><button class="aip-no" data-no="' + i + '">Dismiss</button></div></div></li>';
     }).join('');
   }
 
   function opLabel(st){
     return st === 'SUCCESSFUL' ? 'executed by device' : st === 'EXECUTING' ? 'device is executing' : st === 'FAILED' ? 'device reported failure' : 'waiting for device';
+  }
+  function statusLabel(st){
+    return st === 'auto' ? '⟳ Auto' : st === 'approved' ? '✓ Done' : '✕ Dismissed';
   }
   function renderLog(){
     var el = q('[data-log]');
@@ -416,7 +474,7 @@ function aipInit(root){
       var info = e[ACTION_TYPE] || {}, st = info.status || 'approved';
       var opSt = info.opId ? (state.ops[info.opId] || 'PENDING') : '';
       var opHtml = info.opId ? '<small class="aip-op is-' + opSt.toLowerCase() + '">⚙ ' + esc(info.command || 'Device command') + ' · ' + opLabel(opSt) + '</small>' : '';
-      return '<li class="is-' + st + '"><div><b>' + (st === 'approved' ? '✓ Done' : '✕ Dismissed') + '</b> · ' + esc(info.title || e.text) + (e.local ? ' <em>(this screen only)</em>' : '') + opHtml + '</div><span>' + ago(e.time) + '</span></li>';
+      return '<li class="is-' + st + '"><div><b>' + statusLabel(st) + '</b> · ' + esc(info.title || e.text) + (e.local ? ' <em>(this screen only)</em>' : '') + opHtml + '</div><span>' + ago(e.time) + '</span></li>';
     }).join('');
   }
 
@@ -439,6 +497,7 @@ function aipInit(root){
       else if(f.breach !== null && f.breach <= HORIZON_H) parts.push(f.model.name.toLowerCase() + ' at risk in ' + hoursText(f.breach));
     });
     if(state.anomalies.length) parts.push(state.anomalies.length + ' anomal' + (state.anomalies.length === 1 ? 'y' : 'ies') + ' detected');
+    if(state.autoDone.length) parts.push('<b>' + state.autoDone.length + '</b> ' + (state.autoDone.length === 1 ? 'action' : 'actions') + ' done automatically');
     parts.push('<b>' + state.actions.length + '</b> ' + (state.actions.length === 1 ? 'action' : 'actions') + ' waiting for your approval');
     q('[data-brief]').innerHTML = parts.join(' · ') + '.';
   }
@@ -458,18 +517,31 @@ function aipInit(root){
       state.forecasts = MODELS.map(function(m, i){ return forecast(m, r[0][i]); });
       state.alarms = r[1];
       state.remoteLog = r[4]; state.log = state.localLog.concat(state.remoteLog);
-      loadOps().then(function(){ renderLog(); });
       var an = [];
       state.forecasts.forEach(function(f){ var x = sensorAnomaly(f); if(x) an.push(x); });
       var p = permitAnomaly(r[3]); if(p) an.push(p);
       state.anomalies = an;
       var trap = (r[2] || []).sort(function(a, b){ return new Date(b.time) - new Date(a.time); });
       state.actions = buildActions(state.forecasts, trap, state.alarms);
-      var score = riskScore(state.alarms, state.forecasts, state.anomalies);
-      renderForecasts(); renderAnomalies(); renderActions(); renderLog(); renderRisk(score); renderBrief(score);
-      q('[data-foot]').textContent = 'Last analysis ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) +
-        ' · Forecasts use a least-squares trend model on the last ' + HISTORY_H + ' h of readings; anomalies use z-scores against each sensor’s own history.';
-      if(manual) toast('Agent analysis complete');
+      state.autoDone = [];
+      // Act: safe actions run on their own, the rest stay for a guardian to approve.
+      return runAuto(state.actions).then(function(done){
+        if(!done.length) return;
+        state.autoDone = done;
+        var keys = done.map(function(d){ return d.a.key; });
+        state.actions = state.actions.filter(function(x){ return keys.indexOf(x.key) < 0; });
+        var failed = done.filter(function(d){ return !d.cmd || d.cmd.failed; }).length;
+        toast(failed ? 'Agent acted automatically, but a device command was not sent'
+          : 'Agent acted automatically: ' + done.map(function(d){ return d.cmd.name; }).join(', '));
+        return agentLog().then(function(l){ state.remoteLog = l; state.log = state.localLog.concat(l); });
+      }).then(function(){ return loadOps(); }).then(function(){
+        var score = riskScore(state.alarms, state.forecasts, state.anomalies);
+        renderForecasts(); renderAnomalies(); renderAutoSwitch(); renderActions(); renderLog(); renderRisk(score); renderBrief(score);
+        q('[data-foot]').textContent = 'Last analysis ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) +
+          ' · Forecasts use a least-squares trend model on the last ' + HISTORY_H + ' h of readings; anomalies use z-scores against each sensor’s own history.' +
+          ' Graduated autonomy: routine refills run automatically, everything else needs approval.';
+        if(manual && !state.autoDone.length) toast('Agent analysis complete');
+      });
     }).catch(function(){
       q('[data-brief]').textContent = 'Could not reach Cumulocity data right now.';
     }).then(function(){ state.busy = false; btn.disabled = false; btn.textContent = 'Run agent now'; });
@@ -491,15 +563,24 @@ function aipInit(root){
     }));
   }
   function logAction(a, status, cmd){
+    var who = status === 'auto' ? 'Smart Guardian agent (automatic)' : 'Smart Guardian agent';
     var body = { source: { id: a.device }, type: ACTION_TYPE, time: new Date().toISOString(),
       text: 'Smart Guardian agent: ' + a.title + ' (' + status + ')' + (cmd && cmd.id ? ' · command sent: ' + cmd.name : '') };
-    body[ACTION_TYPE] = { key: a.key, title: a.title, status: status, by: 'Smart Guardian agent' };
+    body[ACTION_TYPE] = { key: a.key, title: a.title, status: status, by: who };
     if(cmd && cmd.id){ body[ACTION_TYPE].opId = cmd.id; body[ACTION_TYPE].command = cmd.name; }
     return api('/event/events', { method: 'POST', body: JSON.stringify(body), type: 'application/vnd.com.nsn.cumulocity.event+json' });
   }
 
   root.addEventListener('click', function(e){
     if(e.target.closest('[data-run]')){ run(true); return; }
+    if(e.target.closest('[data-auto]')){
+      state.autoOn = !state.autoOn;
+      try{ localStorage.setItem(AUTO_KEY, state.autoOn ? 'on' : 'off'); }catch(err){}
+      renderAutoSwitch(); renderActions();
+      toast(state.autoOn ? 'Auto mode on: safe actions run automatically' : 'Auto mode off: every action needs your approval');
+      if(state.autoOn) run(false);
+      return;
+    }
     var ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
     var b = ok || no; if(!b) return;
     var a = state.actions[Number(b.getAttribute(ok ? 'data-ok' : 'data-no'))]; if(!a) return;
@@ -515,7 +596,6 @@ function aipInit(root){
       state.busy = false; run(false);
     }).catch(function(err){
       var st = err && err.status;
-      // Keep the demo flowing: record the decision in this browser and say why it was not saved to Cumulocity.
       state.localLog.unshift({ time: new Date().toISOString(), text: a.title, local: true,
         c8y_AgentAction: { key: a.key, title: a.title, status: ok ? 'approved' : 'dismissed' } });
       state.log = state.localLog.concat(state.remoteLog);
@@ -526,6 +606,7 @@ function aipInit(root){
     });
   });
 
+  renderAutoSwitch();
   run(false);
   var timer = setInterval(function(){ if(!root.isConnected){ clearInterval(timer); return; } run(false); }, REFRESH_MS);
 }

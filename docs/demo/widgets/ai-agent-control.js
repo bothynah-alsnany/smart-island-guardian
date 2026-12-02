@@ -342,7 +342,7 @@ function aipInit(root){
     oldCritical.slice(0, 2).forEach(function(a){
       acts.push({ key: 'ack-' + a.id, device: a.source.id, alarm: a.id, level: 'bad',
         title: 'Acknowledge & escalate: ' + (a.source.name || 'security device'),
-        text: '“' + (a.text || a.type) + '” has been open for ' + hoursText((Date.now() - new Date(a.creationTime || a.time).getTime()) / 3600000) + '. The agent will acknowledge it and notify the on-call team.' });
+        text: '“' + (a.text || a.type) + '” has been open for ' + hoursText((Date.now() - new Date(a.creationTime || a.time).getTime()) / 3600000) + '. The agent will acknowledge it and log the escalation.' });
     });
     // hide actions already handled recently (approved, dismissed or done automatically)
     var done = {};

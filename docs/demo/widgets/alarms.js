@@ -193,7 +193,7 @@ function sglInit(root){
       render();
       var live = q('[data-live]');
       live.className = 'sgl-live ' + (state.demo ? 'is-demo' : 'is-on');
-      q('[data-live-text]').textContent = state.demo ? 'Sample data (preview)' :
+      q('[data-live-text]').textContent = state.demo ? 'Not connected to Cumulocity · showing sample data' :
         'Simulated · updated ' + new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
     });
   }
