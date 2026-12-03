@@ -202,6 +202,7 @@
   }
   function byTimeDesc(a, b) { return new Date(b.time) - new Date(a.time); }
 
+  var MO_EXTRA = {};
   function route(method, path, q, body) {
     generateEvents(Date.now()); syncAlarms();
     var m, from = time(q.get('dateFrom'), 0), to = time(q.get('dateTo'), Date.now() + MIN), source = q.get('source');
@@ -210,6 +211,12 @@
       var s = SENSORS[m[1]]; return { c8y_SupportedSeries: s ? [s.frag + '.' + s.series] : [] };
     }
     if (method === 'GET' && path === '/inventory/managedObjects/1000/childAdditions') return { references: [] };
+    // Single device: name plus any settings a widget stored on it (for example the agent's auto mode).
+    if ((method === 'GET' || method === 'PUT') && (m = path.match(/^\/inventory\/managedObjects\/(\d+)$/)) && NAMES[m[1]]) {
+      var extra = MO_EXTRA[m[1]] || (MO_EXTRA[m[1]] = {});
+      if (method === 'PUT' && body) Object.keys(body).forEach(function (k) { if (k !== 'id') extra[k] = body[k]; });
+      return Object.assign({ id: m[1], name: NAMES[m[1]], c8y_IsDevice: {} }, extra);
+    }
     if (method === 'GET' && path === '/inventory/managedObjects') {
       return { managedObjects: Object.keys(NAMES).map(function (id) {
         var mo = { id: id, name: NAMES[id], c8y_IsDevice: {} };

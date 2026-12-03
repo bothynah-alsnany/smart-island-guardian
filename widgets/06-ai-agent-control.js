@@ -3,10 +3,10 @@
 import { fetch as c8yFetch } from 'fetch';
 
 const DEV = {
-  water: 'WATER_LEVEL_DEVICE_ID', soil: 'SOIL_MOISTURE_DEVICE_ID', mosquito: 'MOSQUITO_DEVICE_ID', trap: 'TRAP_DEVICE_ID',
-  permitOk: 'PERMIT_AUTHORIZED_DEVICE_ID', permitDeny: 'PERMIT_UNAUTHORIZED_DEVICE_ID', door: 'DOOR_DEVICE_ID', camera: 'CAMERA_DEVICE_ID', tamper: 'TAMPER_DEVICE_ID'
+  water: 'WATER_LEVEL_DEVICE_ID', soil: 'SOIL_MOISTURE_DEVICE_ID', mosquito: 'MOSQUITO_DEVICE_ID', trap: 'ANIMAL_TRAP_DEVICE_ID',
+  permitOk: 'PERMIT_AUTHORIZED_DEVICE_ID', permitDeny: 'PERMIT_UNAUTHORIZED_DEVICE_ID', door: 'DOOR_SENSOR_DEVICE_ID', camera: 'CAMERA_DEVICE_ID', tamper: 'TAMPER_SENSOR_DEVICE_ID'
 };
-const ALL_DEVICES = ['WATER_LEVEL_DEVICE_ID', 'SOIL_MOISTURE_DEVICE_ID', 'MOSQUITO_DEVICE_ID', 'TRAP_DEVICE_ID', 'PERMIT_AUTHORIZED_DEVICE_ID', 'PERMIT_UNAUTHORIZED_DEVICE_ID', 'DOOR_DEVICE_ID', 'CAMERA_DEVICE_ID', 'TAMPER_DEVICE_ID'];
+const ALL_DEVICES = ['WATER_LEVEL_DEVICE_ID', 'SOIL_MOISTURE_DEVICE_ID', 'MOSQUITO_DEVICE_ID', 'ANIMAL_TRAP_DEVICE_ID', 'PERMIT_AUTHORIZED_DEVICE_ID', 'PERMIT_UNAUTHORIZED_DEVICE_ID', 'DOOR_SENSOR_DEVICE_ID', 'CAMERA_DEVICE_ID', 'TAMPER_SENSOR_DEVICE_ID'];
 
 // Forecast models: fragment + series of each sensor, the limit that matters and its direction.
 const MODELS = [
@@ -31,6 +31,7 @@ const COMMANDS = {
 // 'approve' = a guardian must approve first. Anything not listed needs approval.
 const AUTONOMY = { refill: 'auto', irrigate: 'approve', spray: 'approve', trap: 'approve' };
 const AUTO_KEY = 'sg-agent-auto-mode';
+const SETTINGS_FRAGMENT = 'sg_AgentSettings';
 const OP_TYPE = 'application/vnd.com.nsn.cumulocity.operation+json';
 
 const TEMPLATE = `
@@ -184,7 +185,7 @@ const TEMPLATE = `
 function aipInit(root){
   var q = function(sel){ return root.querySelector(sel); };
   var state = { ops: {}, forecasts: [], anomalies: [], actions: [], log: [], localLog: [], remoteLog: [], alarms: [], busy: false,
-    autoOn: true, autoSent: {}, autoDone: [] };
+    autoOn: true, autoShared: false, autoSent: {}, autoDone: [] };
   try{ if(localStorage.getItem(AUTO_KEY) === 'off') state.autoOn = false; }catch(e){}
 
   // ---------- API ----------
@@ -207,6 +208,20 @@ function aipInit(root){
       if(!r.ok){ var err = new Error('HTTP ' + r.status); err.status = r.status; throw err; }
       return r.status === 204 ? {} : r.json().catch(function(){ return {}; });
     });
+  }
+  // Auto mode is stored on the refill device in Cumulocity, so one switch applies to the whole team.
+  // If the platform cannot be reached or the user has no write permission, this browser keeps its own choice.
+  function loadAutoSetting(){
+    return api('/inventory/managedObjects/' + DEV.water).then(function(mo){
+      var s = mo && mo[SETTINGS_FRAGMENT];
+      if(s && (s.autoMode === 'on' || s.autoMode === 'off')){ state.autoOn = s.autoMode === 'on'; state.autoShared = true; }
+    }).catch(function(){});
+  }
+  function saveAutoSetting(){
+    var body = {};
+    body[SETTINGS_FRAGMENT] = { autoMode: state.autoOn ? 'on' : 'off', changed: new Date().toISOString() };
+    return api('/inventory/managedObjects/' + DEV.water, { method: 'PUT', body: JSON.stringify(body), type: 'application/vnd.com.nsn.cumulocity.managedobject+json' })
+      .then(function(){ state.autoShared = true; return true; }).catch(function(){ return false; });
   }
   function iso(d){ return d.toISOString(); }
   function esc(s){ var d = document.createElement('span'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
@@ -347,7 +362,7 @@ function aipInit(root){
     // hide actions already handled recently (approved, dismissed or done automatically)
     var done = {};
     state.log.forEach(function(e){
-      var k = e[ACTION_TYPE] && e[ACTION_TYPE].key;
+      var k = e[ACTION_TYPE] && e[ACTION_TYPE].status !== 'auto-failed' && e[ACTION_TYPE].key;
       if(k && Date.now() - new Date(e.time).getTime() < HANDLED_WINDOW_H * 3600000) done[k] = true;
     });
     return acts.filter(function(a){ return !done[a.key]; });
@@ -366,6 +381,11 @@ function aipInit(root){
     return Promise.all(autos.map(function(a){
       state.autoSent[a.key] = Date.now();
       return sendCommand(a).then(function(cmd){
+        // If the device command was not sent, keep the action open for a person and log the failure.
+        if(!cmd || cmd.failed){
+          delete state.autoSent[a.key];
+          return logAction(a, 'auto-failed', cmd).catch(function(){}).then(function(){ return { a: a, cmd: cmd, failed: true }; });
+        }
         return logAction(a, 'auto', cmd).catch(function(){
           state.localLog.unshift({ time: new Date().toISOString(), text: a.title, local: true,
             c8y_AgentAction: { key: a.key, title: a.title, status: 'auto' } });
@@ -464,7 +484,7 @@ function aipInit(root){
     return st === 'SUCCESSFUL' ? 'executed by device' : st === 'EXECUTING' ? 'device is executing' : st === 'FAILED' ? 'device reported failure' : 'waiting for device';
   }
   function statusLabel(st){
-    return st === 'auto' ? '⟳ Auto' : st === 'approved' ? '✓ Done' : '✕ Dismissed';
+    return st === 'auto' ? '⟳ Auto' : st === 'auto-failed' ? '! Not sent' : st === 'approved' ? '✓ Done' : '✕ Dismissed';
   }
   function renderLog(){
     var el = q('[data-log]');
@@ -512,7 +532,8 @@ function aipInit(root){
       activeAlarms(),
       eventsFor(DEV.trap, 48),
       eventsFor(DEV.permitDeny, 24),
-      agentLog()
+      agentLog(),
+      loadAutoSetting()
     ]).then(function(r){
       state.forecasts = MODELS.map(function(m, i){ return forecast(m, r[0][i]); });
       state.alarms = r[1];
@@ -528,10 +549,10 @@ function aipInit(root){
       return runAuto(state.actions).then(function(done){
         if(!done.length) return;
         state.autoDone = done;
-        var keys = done.map(function(d){ return d.a.key; });
+        var keys = done.filter(function(d){ return !d.failed; }).map(function(d){ return d.a.key; });
         state.actions = state.actions.filter(function(x){ return keys.indexOf(x.key) < 0; });
         var failed = done.filter(function(d){ return !d.cmd || d.cmd.failed; }).length;
-        toast(failed ? 'Agent acted automatically, but a device command was not sent'
+        toast(failed ? 'A device command could not be sent. The action is still waiting for approval'
           : 'Agent acted automatically: ' + done.map(function(d){ return d.cmd.name; }).join(', '));
         return agentLog().then(function(l){ state.remoteLog = l; state.log = state.localLog.concat(l); });
       }).then(function(){ return loadOps(); }).then(function(){
@@ -577,8 +598,11 @@ function aipInit(root){
       state.autoOn = !state.autoOn;
       try{ localStorage.setItem(AUTO_KEY, state.autoOn ? 'on' : 'off'); }catch(err){}
       renderAutoSwitch(); renderActions();
-      toast(state.autoOn ? 'Auto mode on: safe actions run automatically' : 'Auto mode off: every action needs your approval');
-      if(state.autoOn) run(false);
+      saveAutoSetting().then(function(shared){
+        var msg = state.autoOn ? 'Auto mode on: safe actions run automatically' : 'Auto mode off: every action needs your approval';
+        toast(shared ? msg + ' (for the whole team)' : msg + ' (saved on this browser only)');
+        if(state.autoOn) run(false);
+      });
       return;
     }
     var ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');

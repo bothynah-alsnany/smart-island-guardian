@@ -48,7 +48,7 @@ The agent does not act alone on everything.
 | Service the animal trap | `TRAP_SERVICE_MODE ON` | Yes |
 | Escalate an old critical alarm | Acknowledge + log | Yes |
 
-An **Auto mode** switch lets the team pause automatic actions, so that every action waits for approval. Every decision, automatic, approved or dismissed, is logged as an event in Cumulocity.
+An **Auto mode** switch lets the team pause automatic actions, so that every action waits for approval. The switch is saved in Cumulocity, so it applies to the whole team. If an automatic command cannot be sent, the action stays open for approval instead of being hidden. Every decision, automatic, approved or dismissed, is logged as an event in Cumulocity.
 
 ## Features
 
