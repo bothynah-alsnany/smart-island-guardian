@@ -185,7 +185,7 @@ const TEMPLATE = `
 function aipInit(root){
   var q = function(sel){ return root.querySelector(sel); };
   var state = { ops: {}, forecasts: [], anomalies: [], actions: [], log: [], localLog: [], remoteLog: [], alarms: [], busy: false,
-    autoOn: true, autoShared: false, autoSent: {}, autoDone: [] };
+    autoOn: true, autoShared: false, autoSent: {}, autoDone: [], autoFailed: 0 };
   try{ if(localStorage.getItem(AUTO_KEY) === 'off') state.autoOn = false; }catch(e){}
 
   // ---------- API ----------
@@ -544,11 +544,13 @@ function aipInit(root){
       state.anomalies = an;
       var trap = (r[2] || []).sort(function(a, b){ return new Date(b.time) - new Date(a.time); });
       state.actions = buildActions(state.forecasts, trap, state.alarms);
-      state.autoDone = [];
+      state.autoDone = []; state.autoFailed = 0;
       // Act: safe actions run on their own, the rest stay for a guardian to approve.
       return runAuto(state.actions).then(function(done){
         if(!done.length) return;
-        state.autoDone = done;
+        // The summary counts only commands that were really sent; failed ones stay open for approval.
+        state.autoDone = done.filter(function(d){ return !d.failed; });
+        state.autoFailed = done.length - state.autoDone.length;
         var keys = done.filter(function(d){ return !d.failed; }).map(function(d){ return d.a.key; });
         state.actions = state.actions.filter(function(x){ return keys.indexOf(x.key) < 0; });
         var failed = done.filter(function(d){ return !d.cmd || d.cmd.failed; }).length;
@@ -561,7 +563,7 @@ function aipInit(root){
         q('[data-foot]').textContent = 'Last analysis ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) +
           ' · Forecasts use a least-squares trend model on the last ' + HISTORY_H + ' h of readings; anomalies use z-scores against each sensor’s own history.' +
           ' Graduated autonomy: routine refills run automatically, everything else needs approval.';
-        if(manual && !state.autoDone.length) toast('Agent analysis complete');
+        if(manual && !state.autoDone.length && !state.autoFailed) toast('Agent analysis complete');
       });
     }).catch(function(){
       q('[data-brief]').textContent = 'Could not reach Cumulocity data right now.';
