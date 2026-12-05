@@ -1,30 +1,30 @@
 // Smart Guardian - The Island Guardians (team)
-// Online demo copy: every guardian is shown by call sign only, with no real names.
+// Online demo copy: every guardian is shown by role only, with no real names.
 // Advanced developer mode -> Web Component tab -> delete everything -> paste this
 
 // Edit names, roles or sections here. cat = device section the card opens: security, pest, env (all = whole devices widget).
 const TEAM = [
-  { g: 'f', en: 'The Architect', ar: 'المهندسة',
+  { g: 'f', en: 'Platform Officer', ar: 'مسؤول المنصة',
     role: 'Platform Builder & Device Installer', zone: 'Command Center',
     story: 'Designed and built the Smart Guardian platform and installed the devices.',
     cat: 'all' },
-  { g: 'm', en: 'The Gatekeeper', ar: 'حارس البوابة',
+  { g: 'm', en: 'Gate Officer', ar: 'مسؤول البوابة',
     role: 'Island Entry Permit Officer', zone: 'Main Gate',
     story: 'Guards every permit at the island gate. No permit, no entry.',
     cat: 'security' },
-  { g: 'f', en: 'The Watchman', ar: 'المراقب',
+  { g: 'f', en: 'Alarm Officer', ar: 'مسؤول الإنذارات',
     role: 'Alarm Response Officer', zone: 'Alarm Desk',
     story: 'Hears every alarm before it rings twice.',
     cat: 'pest' },
-  { g: 'f', en: 'The Voice', ar: 'صوت الجزيرة',
+  { g: 'f', en: 'Visitor Officer', ar: 'مسؤول الزوار',
     role: 'Monitor & Presentations Officer', zone: 'Visitor Center',
     story: 'Keeps watch over the island and welcomes every visitor.',
     cat: 'pest' },
-  { g: 'f', en: 'The Ranger', ar: 'حارس الطبيعة',
+  { g: 'f', en: 'Field Officer', ar: 'مسؤول الميدان',
     role: 'Field Systems Officer', zone: 'Sensor Grid',
     story: 'Walks the sensor grid and keeps nature in balance.',
     cat: 'env' },
-  { g: 'f', en: 'The Keeper', ar: 'حارس المياه',
+  { g: 'f', en: 'Water Officer', ar: 'مسؤول المياه',
     role: 'Water & Garden Officer', zone: 'Nursery',
     story: 'Watches the reservoir and the nursery soil day and night.',
     cat: 'env' }
