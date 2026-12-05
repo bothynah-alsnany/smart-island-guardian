@@ -1,39 +1,37 @@
 // Smart Guardian - The Island Guardians (team)
+// Online demo copy: every guardian is shown by role only, with no real names.
 // Advanced developer mode -> Web Component tab -> delete everything -> paste this
 
 // Edit names, roles or sections here. cat = device section the card opens: security, pest, env (all = whole devices widget).
 const TEAM = [
-  { g: 'f', en: 'Team Member 1', ar: 'عضو الفريق 1',
-    callsign: 'The Architect', role: 'Platform Builder & Device Installer', zone: 'Command Center',
-    story: 'Built most of the Smart Guardian platform and installed the devices.',
+  { g: 'f', en: 'Platform Officer', ar: 'مسؤول المنصة',
+    role: 'Platform Builder & Device Installer', zone: 'Command Center',
+    story: 'Designed and built the Smart Guardian platform and installed the devices.',
     cat: 'all' },
-  { g: 'm', en: 'Team Member 2', ar: 'عضو الفريق 2',
-    callsign: 'The Gatekeeper', role: 'Island Entry Permit Officer', zone: 'Main Gate',
+  { g: 'm', en: 'Gate Officer', ar: 'مسؤول البوابة',
+    role: 'Island Entry Permit Officer', zone: 'Main Gate',
     story: 'Guards every permit at the island gate. No permit, no entry.',
     cat: 'security' },
-  { g: 'f', en: 'Team Member 3', ar: 'عضو الفريق 3',
-    callsign: 'The Watchman', role: 'Alarm Response Officer', zone: 'Alarm Desk',
+  { g: 'f', en: 'Alarm Officer', ar: 'مسؤول الإنذارات',
+    role: 'Alarm Response Officer', zone: 'Alarm Desk',
     story: 'Hears every alarm before it rings twice.',
     cat: 'pest' },
-  { g: 'f', en: 'Team Member 4', ar: 'عضو الفريق 4',
-    callsign: 'The Voice', role: 'Monitor & Presentations Officer', zone: 'Visitor Center',
-    story: 'Keeps watch over the island and leads every Smart Guardian presentation.',
+  { g: 'f', en: 'Visitor Officer', ar: 'مسؤول الزوار',
+    role: 'Monitor & Presentations Officer', zone: 'Visitor Center',
+    story: 'Keeps watch over the island and welcomes every visitor.',
     cat: 'pest' },
-  { g: 'f', en: 'Team Member 5', ar: 'عضو الفريق 5',
-    callsign: 'The Builder', role: 'Field Systems Officer', zone: 'Sensor Grid',
-    story: 'Keeps the sensor grid wired and the workflow flowing.',
+  { g: 'f', en: 'Field Officer', ar: 'مسؤول الميدان',
+    role: 'Field Systems Officer', zone: 'Sensor Grid',
+    story: 'Walks the sensor grid and keeps nature in balance.',
     cat: 'env' },
-  { g: 'f', en: 'Team Member 6', ar: 'عضو الفريق 6',
-    callsign: 'The Coder', role: 'Interface Support Officer', zone: 'Control Room',
-    story: 'Shapes the interface and keeps a device talking to the platform.',
+  { g: 'f', en: 'Water Officer', ar: 'مسؤول المياه',
+    role: 'Water & Garden Officer', zone: 'Nursery',
+    story: 'Watches the reservoir and the nursery soil day and night.',
     cat: 'env' }
 ];
 
-// Managers: name only, no post, no shift, no link.
-const MANAGERS = [
-  { en: 'Supervisor 1', ar: 'المشرف 1' },
-  { en: 'Supervisor 2', ar: 'المشرف 2' }
-];
+// Managers: none shown in the online demo.
+const MANAGERS = [];
 
 const ALERT_LABEL = { all: 'All alarms', security: 'Security alarms', pest: 'Pest control alarms', env: 'Environmental alarms' };
 const SECTION_LABEL = { all: 'All devices', security: 'Security & Access', pest: 'Pest Control', env: 'Environmental' };
@@ -167,6 +165,7 @@ function sgtInit(root, host){
       '</div></article>';
   }).join('');
 
+  if(!MANAGERS.length) root.querySelector('.sgt-mgr-wrap').hidden = true;
   root.querySelector('[data-mgr]').innerHTML = MANAGERS.map(function(m, i){
     return '<div class="sgt-mgr-card" style="animation-delay:' + (0.5 + i * 0.08) + 's"><span>' + esc(initials(m.en)) + '</span>' +
       '<div><b>' + esc(m.en) + '</b><em dir="rtl" lang="ar">' + esc(m.ar) + '</em></div></div>';
@@ -221,8 +220,17 @@ function sgtInit(root, host){
     var m = TEAM[+card.getAttribute('data-i')];
     var hit = findSection(m.cat);
     if(!hit){
-      try{ sessionStorage.setItem('sg-jump', JSON.stringify({ cat:m.cat, t:Date.now() })); }catch(err){}
-      location.hash = '#/home';
+      // Online demo: open the Home tab, then scroll to the device section once it is there.
+      host.dispatchEvent(new CustomEvent('sg-nav', { detail: 'home', bubbles: true, composed: true }));
+      var tries = 0, wait = setInterval(function(){
+        var h = findSection(m.cat);
+        if(h || ++tries > 20){
+          clearInterval(wait); if(!h) return;
+          var b = h.inner ? h.el : outerCard(h.el);
+          b.scrollIntoView({ behavior:'smooth', block:'start' });
+          setTimeout(function(){ flash(b); }, 550);
+        }
+      }, 300);
       return;
     }
     var box = hit.inner ? hit.el : outerCard(hit.el);
