@@ -108,16 +108,16 @@ Devices in the bootcamp were Cumulocity **device simulators**. See [`docs/SETUP.
 
 ### From simulators to real devices · من المحاكاة إلى أجهزة حقيقية
 
-Each simulator stands for a real device that can be installed on site. The dashboard and the agent do not change; only the device behind each ID changes.
+Each simulator stands for a real device that can be installed on site. The dashboard and the agent do not change: a real device gets its own ID from Cumulocity when it registers, so only the device IDs in the configuration change.
 
 | Simulator | Real device | Connection | Command it receives |
 |---|---|---|---|
 | Water level sensor | Ultrasonic level sensor + float switch + pump relay | LoRaWAN | `START_REFILL_PUMP` |
 | Soil moisture sensor | Capacitive soil probe (solar) + irrigation valve controller | LoRaWAN | `START_IRRIGATION 20` |
-| Smart mosquito sensor | Smart mosquito trap (UV attractant, fan, optical counter) + misting system controller | ESP32 over Wi-Fi or LoRaWAN | `ACTIVATE_MISTING NE` |
-| Animal control trap | Smart rodent trap (motion, weight and entrance sensors) | ESP32 over Wi-Fi or LoRaWAN | `TRAP_SERVICE_MODE ON` |
+| Smart mosquito sensor | Smart mosquito trap (UV attractant, fan, optical counter) + misting system controller | ESP32 over Wi-Fi, or a LoRa module for LoRaWAN | `ACTIVATE_MISTING NE` |
+| Animal control trap | Smart rodent trap (motion, weight and entrance sensors) | ESP32 over Wi-Fi, or a LoRa module for LoRaWAN | `TRAP_SERVICE_MODE ON` |
 | Permit reader | RFID / QR access reader | Ethernet or Wi-Fi (MQTT) | none |
-| Perimeter camera | IP camera with a virtual line per restricted zone | Ethernet (PoE) | none |
+| Perimeter camera | IP camera with a virtual line per restricted zone | Ethernet (PoE), alerts over MQTT | none |
 | Door sensor | Magnetic door contact | LoRaWAN gateway | none |
 | Tamper sensor | Cover switch + accelerometer | LoRaWAN gateway | none |
 
@@ -136,7 +136,7 @@ Each simulator stands for a real device that can be installed on site. The dashb
 Both traps are designed to blend into a resort, so guests do not notice them.
 - **Mosquito trap:** UV light or an attractant draws mosquitoes in, a fan pulls them inside where they stay captured, and an optical / IR sensor counts them.
 - **Rodent trap:** the door closes only when there is **movement** (PIR) **and weight** (load cell) **and the entrance is clear** (IR). If something blocks the entrance, the door stays open.
-- Both use a low-power **ESP32** edge controller that sends the data over **MQTT / HTTPS**.
+- Both use a low-power **ESP32** edge controller: over Wi-Fi it sends the data by **MQTT / HTTPS**; for LoRaWAN it adds a **LoRa module** (the ESP32 has no LoRa built in).
 
 ![Smart pest traps](docs/screenshots/pest-traps.png)
 
@@ -149,6 +149,7 @@ Both traps are designed to blend into a resort, so guests do not notice them.
 **How they connect**
 
 - **Outdoor sensors** run on battery or solar power and use **LoRaWAN**: long range, low power, one gateway can cover a large part of the island.
+- **LoRaWAN commands:** LoRaWAN devices don't read text commands. Cumulocity's **LoRaWAN codec** translates a command such as `START_REFILL_PUMP` into the compact format the device understands.
 - **Old equipment** (existing pumps, valves, panels) does not need replacing: a **gateway** reads it over **Modbus** and sends the data to Cumulocity.
 - **Security:** every device connects **outbound** to Cumulocity over **MQTT with TLS (port 8883)** using its own certificate, so no device is exposed to the internet.
 
