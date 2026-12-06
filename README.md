@@ -6,11 +6,11 @@ Built for the *Cumulocity × Red Sea Global Agentic AI Bootcamp*.
 > نحمي طبيعة الجزيرة اليوم… لغدٍ أكثر استدامة
 > Protecting the island’s nature today, for a more sustainable tomorrow.
 
-### [Open the live demo](https://noorsl.github.io/smart-island-guardian/demo/)
+### [Open the live demo](https://bothynah-alsnany.github.io/smart-island-guardian/demo/)
 
 Click the animation or the link to try it yourself. A one-minute guided tour starts by itself: the agent forecasts, spots anomalies, refills the reservoir on its own, and sends an approved command to a device.
 
-[![The AI agent at work: click to open the live demo](docs/demo/agent-tour.gif)](https://noorsl.github.io/smart-island-guardian/demo/)
+[![The AI agent at work: click to open the live demo](docs/demo/agent-tour.gif)](https://bothynah-alsnany.github.io/smart-island-guardian/demo/)
 
 ---
 
@@ -86,6 +86,8 @@ All logic runs inside the dashboard (JavaScript) against the Cumulocity REST API
 
 **Why *Ask the Guardian* is rule-based, not a language model:** it costs nothing per question, no data leaves the platform, and it always answers with the real number from the sensor, so it never makes up a value. Its only limit is that it understands the topics it was written for (water, soil, mosquitoes, traps, permits, alarms, actions).
 
+**Safe input:** whatever a visitor types in the question box is only compared against keyword lists. It is never run as code, never sent anywhere and never shown back as HTML. Answers are fixed sentences filled with live sensor numbers and are written to the page as plain text, so typed HTML or script tags cannot change the page. This protects it against code injection and cross-site scripting (XSS).
+
 ## What is built vs planned · المنفّذ والمخطط
 
 | Status | What |
@@ -152,7 +154,7 @@ Both traps are designed to blend into a resort, so guests do not notice them.
 
 ## Online demo
 
-The bootcamp platform is closed, so the [online demo](https://noorsl.github.io/smart-island-guardian/demo/) runs the same widgets against a small simulated Cumulocity API inside the browser (`docs/demo/js/mock-c8y.js`). It has the app's pages: **Home** (banner, IoT devices, how it works), **Alarms**, **Data Analysis**, **AI Hub** (live insights and weekly recommendations), **AI Agent Control** and **Staff**. Sensor data in the demo is simulated; the widget code is the real code.
+The bootcamp platform is closed, so the [online demo](https://bothynah-alsnany.github.io/smart-island-guardian/demo/) runs the same widgets against a small simulated Cumulocity API inside the browser (`docs/demo/js/mock-c8y.js`). It has the app's pages: **Home** (banner, IoT devices, how it works), **Alarms**, **Data Analysis**, **AI Hub** (live insights and weekly recommendations), **AI Agent Control** and **Staff**. Sensor data in the demo is simulated; the widget code is the real code.
 
 ## Installation
 
