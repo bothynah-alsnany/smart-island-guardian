@@ -3,6 +3,8 @@
 **IoT + Agentic AI dashboard on Cumulocity that predicts problems on a tourist island and acts on the devices before they happen.**
 Built for the *Cumulocity × Red Sea Global Agentic AI Bootcamp*.
 
+**Bothynah Salem Alsnany** · [LinkedIn](https://www.linkedin.com/in/bothynah-alsnany)
+
 > نحمي طبيعة الجزيرة اليوم… لغدٍ أكثر استدامة
 > Protecting the island’s nature today, for a more sustainable tomorrow.
 
@@ -108,7 +110,7 @@ Devices in the bootcamp were Cumulocity **device simulators**. See [`docs/SETUP.
 
 ### From simulators to real devices · من المحاكاة إلى أجهزة حقيقية
 
-Each simulator stands for a real device that can be installed on site. The dashboard and the agent do not change: a real device gets its own ID from Cumulocity when it registers, so only the device IDs in the configuration change.
+Each simulator stands for a real device that can be installed on site. These are **suggested** real devices for a future deployment, not hardware that is connected today. The dashboard and the agent do not change: a real device gets its own ID from Cumulocity when it registers, so only the device IDs in the configuration change.
 
 | Simulator | Real device | Connection | Command it receives |
 |---|---|---|---|
